@@ -1,0 +1,18 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Local caches & sensitive API config
+data/tile_cache/
+data/flight_cache.json
+data/api_config.json
+
+# Archives & internal notes
+*.zip
+PROGRESS_STAY_FOOD.md
+
+# OS / Editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

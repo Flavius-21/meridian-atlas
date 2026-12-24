@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>旅行知识库</title>
+  <link rel="preconnect" href="https://tile.openstreetmap.jp" crossorigin />
+  <link rel="dns-prefetch" href="https://tile.openstreetmap.jp" />
+  <link rel="preconnect" href="https://unpkg.com" crossorigin />
+  <link rel="dns-prefetch" href="https://t0.ssl.ak.tiles.virtualearth.net" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&family=Noto+Serif+SC:wght@500;700&display=swap" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&family=Noto+Serif+SC:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&family=Noto+Serif+SC:wght@500;700&display=swap" rel="stylesheet" /></noscript>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="./styles.css?v=20261223c" />
+</head>
+<body data-theme="light" class="app-booting">
+  <!-- 极速启幕星盘光幕（首帧挂载完成即淡出，绝不阻塞交互） -->
+  <div id="boot-veil" class="boot-veil" aria-hidden="true">
+    <div class="boot-astrolabe">
+      <svg viewBox="0 0 80 80" fill="none">
+        <circle cx="40" cy="40" r="34" stroke="currentColor" stroke-width="1" stroke-dasharray="3 4" opacity="0.55"/>
+        <circle cx="40" cy="40" r="24" stroke="currentColor" stroke-width="0.9" opacity="0.4"/>
+        <polygon points="40,10 44,36 40,40 36,36" fill="currentColor" opacity="0.9"/>
+        <polygon points="40,70 44,44 40,40 36,44" fill="currentColor" opacity="0.35"/>
+        <circle cx="40" cy="40" r="3" fill="currentColor"/>
+      </svg>
+      <span class="boot-title">WORLD TRAVEL ARCHIVE</span>
+    </div>
+  </div>
+  <!-- 全屏交互式世界地图与电影级暗角光晕 -->
+  <div id="map" aria-label="全球旅行知识库交互地图"></div>
+  <div class="map-vignette" aria-hidden="true"></div>
+
+  <!-- 精密黄铜星盘罗盘水印（极缓旋转外环，不遮挡地图交互） -->
+  <div class="atlas-compass-rose" aria-hidden="true">
+    <svg viewBox="0 0 140 140" fill="none">
+      <g class="astrolabe-outer">
+        <circle cx="70" cy="70" r="64" stroke="currentColor" stroke-width="0.9" stroke-dasharray="2 3" opacity="0.55"/>
+        <circle cx="70" cy="70" r="56" stroke="currentColor" stroke-width="0.7" opacity="0.45"/>
+        <circle cx="70" cy="70" r="44" stroke="currentColor" stroke-width="0.6" stroke-dasharray="6 4" opacity="0.4"/>
+        <line x1="70" y1="6" x2="70" y2="16" stroke="currentColor" stroke-width="1.2" opacity="0.7"/>
+        <line x1="70" y1="124" x2="70" y2="134" stroke="currentColor" stroke-width="1" opacity="0.5"/>
+        <line x1="6" y1="70" x2="16" y2="70" stroke="currentColor" stroke-width="1" opacity="0.5"/>
+        <line x1="124" y1="70" x2="134" y2="70" stroke="currentColor" stroke-width="1" opacity="0.5"/>
+        <line x1="25" y1="25" x2="32" y2="32" stroke="currentColor" stroke-width="0.9" opacity="0.45"/>
+        <line x1="115" y1="25" x2="108" y2="32" stroke="currentColor" stroke-width="0.9" opacity="0.45"/>
+        <line x1="25" y1="115" x2="32" y2="108" stroke="currentColor" stroke-width="0.9" opacity="0.45"/>
+        <line x1="115" y1="115" x2="108" y2="108" stroke="currentColor" stroke-width="0.9" opacity="0.45"/>
+      </g>
+      <polygon points="70,18 75.5,63 70,70 64.5,63" fill="currentColor" opacity="0.82"/>
+      <polygon points="70,122 75.5,77 70,70 64.5,77" fill="currentColor" opacity="0.30"/>
+      <polygon points="122,70 77,64.5 70,70 77,75.5" fill="currentColor" opacity="0.46"/>
+      <polygon points="18,70 63,64.5 70,70 63,75.5" fill="currentColor" opacity="0.46"/>
+      <polygon points="99,41 74,66 70,70 66,66" fill="currentColor" opacity="0.24"/>
+      <polygon points="41,99 66,74 70,70 74,74" fill="currentColor" opacity="0.24"/>
+      <circle cx="70" cy="70" r="6.5" stroke="currentColor" stroke-width="1" opacity="0.7"/>
+      <circle cx="70" cy="70" r="2.6" fill="currentColor" opacity="0.88"/>
+      <text x="70" y="13.5" text-anchor="middle" fill="currentColor" font-size="8.5" font-family="Cormorant Garamond, serif" font-weight="600" letter-spacing="1">N</text>
+    </svg>
+  </div>
+
+  <!-- 顶部导航栏 -->
+  <header class="topbar">
+    <div class="brand">
+      <button id="toggle-left-btn" class="icon-btn" title="折叠或展开主面板" aria-label="折叠面板">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="2.5" y1="4.5" x2="13.5" y2="4.5"/><line x1="2.5" y1="8" x2="13.5" y2="8"/><line x1="2.5" y1="11.5" x2="13.5" y2="11.5"/></svg>
+      </button>
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.35">
+          <circle cx="10" cy="10" r="7.5"/>
+          <ellipse cx="10" cy="10" rx="3.4" ry="7.5"/>
+          <line x1="2.5" y1="10" x2="17.5" y2="10"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>旅行知识库</h1>
+        <span class="brand-sub">WORLD TRAVEL ARCHIVE</span>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <input
+        id="global-search"
+        type="search"
+        placeholder="搜索城市、国家、景点或标签（如：免签、文艺复兴、高迪）"
+        autocomplete="off"
+      />
+    </div>
+
+    <div class="topbar-controls">
+      <select id="era-filter" title="按历史时期筛选" aria-label="按历史时期筛选">
+        <option value="all">全部历史时期</option>
+        <option value="ancient">古典与轴心时代</option>
+        <option value="medieval">中世纪与丝路时代</option>
+        <option value="renaissance">文艺复兴与大航海</option>
+        <option value="modern">近现代与当代都市</option>
+      </select>
+
+      <div class="basemap-switch" role="group" aria-label="切换地图底图">
+        <button class="basemap-btn active" data-layer="voyager" title="东亚高速直连 · 高清 @2x 经典 OSM Carto 风格">经典地图</button>
+        <button class="basemap-btn" data-layer="topo" title="高清卫星与山体标注">卫星地形</button>
+        <button class="basemap-btn" data-layer="dark" title="经典底图夜色模式">夜色图</button>
+      </div>
+
+      <button id="toggle-graticule-btn" class="icon-pill-btn active" title="显示或隐藏黄铜经纬网与回归线刻度">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35"><circle cx="8" cy="8" r="5.6"/><ellipse cx="8" cy="8" rx="2.7" ry="5.6"/><line x1="2.4" y1="8" x2="13.6" y2="8"/></svg>
+        <span>经纬网</span>
+      </button>
+      <button id="toggle-terminator-btn" class="icon-pill-btn active" title="显示或隐藏实时地球昼夜线">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor" opacity="0.28"/></svg>
+        <span>昼夜线</span>
+      </button>
+      <button id="btn-serendipity-fly" class="icon-pill-btn serendipity-btn" title="转动星盘随机飞往一座全球高分秘境城市">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><polygon points="8,3.6 9.5,8 8,12.4 6.5,8" fill="currentColor" opacity="0.35"/><polygon points="8,3.6 9.5,8 6.5,8" fill="currentColor"/></svg>
+        <span>随机秘境</span>
+      </button>
+      <button id="toggle-immersive-btn" class="icon-pill-btn" title="收起侧边栏查看全屏地图">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 5.5V2.5h3M13.5 5.5V2.5h-3M2.5 10.5v3h3M13.5 10.5v3h-3"/></svg>
+        <span>全屏</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 左侧悬浮主控抽屉 -->
+  <aside id="left-drawer" class="panel left-drawer">
+    <nav class="tab-bar" role="tablist">
+      <button class="tab-btn active" data-tab="explore" role="tab">探索</button>
+      <button class="tab-btn" data-tab="planner" role="tab">
+        行程 <span id="trip-count-badge" class="pill-badge">0</span>
+      </button>
+      <button class="tab-btn" data-tab="transport" role="tab">交通比价</button>
+      <button class="tab-btn" data-tab="fun" role="tab">专题路线</button>
+    </nav>
+
+    <!-- TAB 1: 探索知识库 -->
+    <section id="tab-explore" class="tab-pane active">
+      <div class="filter-row">
+        <div id="tier-chips" class="chip-group tier-chip-group"></div>
+        <div id="region-chips" class="chip-group" style="margin-top:6px;"></div>
+      </div>
+      <div class="sort-bar">
+        <span id="explore-count" class="muted-text">共 36 座全球城市</span>
+        <div class="sort-controls">
+          <label class="inline-check">
+            <input type="checkbox" id="visa-free-only" />
+            <span>仅免签/落地签/国内</span>
+          </label>
+          <select id="sort-select" aria-label="排序方式">
+            <option value="rating">综合推荐度</option>
+            <option value="history">历史底蕴</option>
+            <option value="value">性价比优先</option>
+            <option value="nature">自然景观</option>
+            <option value="food">美食体验</option>
+          </select>
+        </div>
+      </div>
+      <div id="city-list" class="city-list"></div>
+    </section>
+
+    <!-- TAB 2: 最优行程规划 -->
+    <section id="tab-planner" class="tab-pane">
+      <div class="planner-form">
+        <div class="form-grid">
+          <label class="field">
+            <span>出发城市</span>
+            <select id="origin-select"></select>
+          </label>
+          <label class="field">
+            <span>出发日期</span>
+            <input type="date" id="start-date" />
+          </label>
+        </div>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>优化目标</span>
+            <select id="opt-mode">
+              <option value="distance">最短航程优先</option>
+              <option value="cost">最低交通费优先</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>路线形态</span>
+            <select id="trip-type">
+              <option value="round">往返闭环</option>
+              <option value="oneway">单程穿越</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>每日行程密度</span>
+          <select id="pace-mode">
+            <option value="standard">标准充实（早/午/晚三时段 · 每日 3 站）</option>
+            <option value="intense">特种兵高密（全景点拉满 · 每日 4-5 站）</option>
+            <option value="relaxed">深度慢游（核心地标 + 书店/咖啡/夜游）</option>
+          </select>
+        </label>
+
+        <div class="planner-actions">
+          <button id="btn-optimize" class="btn primary">最优排程</button>
+          <button id="btn-auto-days" class="btn secondary" title="未固定天数时，按景点体量与防疲劳规则自动推荐各城合理天数">推荐天数</button>
+          <button id="btn-flythrough" class="btn secondary" title="沿当前行程航线自动平滑漫游飞行">▶ 漫游</button>
+          <button id="btn-clear-trip" class="btn ghost">清空</button>
+        </div>
+      </div>
+
+      <div id="trip-summary-bar" class="telemetry-strip hidden"></div>
+
+      <div class="section-head">
+        <h3>已选目的地（可调整停留天数）</h3>
+        <button id="btn-export-md" class="btn-link" title="导出完整 Markdown 行程单">导出行程单</button>
+      </div>
+      <div id="selected-stops" class="stops-list"></div>
+
+      <div id="itinerary-box" class="itinerary-box hidden">
+        <div class="section-head">
+          <h3>每日行程安排</h3>
+        </div>
+        <div id="itinerary-days" class="itinerary-days"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 最优惠前往方式 & 实时查价直达 -->
+    <section id="tab-transport" class="tab-pane">
+      <div class="live-toolbar">
+        <button id="btn-fetch-all-live" class="btn primary">一键拉取全程实时机票</button>
+        <span id="cache-stats-pill" class="mini-tag">当日缓存 0 条</span>
+      </div>
+
+      <div class="honest-notice">
+        <strong>免 Key 实时查价 + 多引擎级联与按日缓存：</strong>
+        默认优先直连解析 <strong>Google Flights 公开页（零 Key 开箱即用）</strong>，若触发限流则顺延至可选配置的 <strong>SerpApi → RapidAPI(Skyscanner)</strong>。当日查到的<strong>全部实时航班</strong>按低价排序落盘保存，同一天再查 0 消耗；第二天自动刷新；若接口均不可用则自动兜底最近一次历史缓存。
+      </div>
+
+      <details class="api-accordion" id="api-config-panel">
+        <summary>查价引擎与备用 API 配置 <span id="api-configured-summary" class="mini-tag visa-good">免Key引擎已就绪 ✓</span></summary>
+        <div class="api-form">
+          <label class="field">
+            <span>引擎调用顺序（前一个无报价或限流自动顺延下一个）</span>
+            <select id="provider-order">
+              <option value="google_web,serpapi,rapidapi">Google Flights(免Key直连) → SerpApi → RapidAPI</option>
+              <option value="serpapi,google_web,rapidapi">SerpApi(最稳250次/月) → Google Flights免Key → RapidAPI</option>
+              <option value="rapidapi,google_web,serpapi">RapidAPI(Skyscanner) → Google Flights免Key → SerpApi</option>
+            </select>
+          </label>
+
+          <div class="api-group">
+            <div class="api-group-head">
+              <strong>1. Google Flights 公开页直连（内置免 Key）</strong>
+              <span id="badge-google_web" class="mini-tag visa-good">已内置 ✓</span>
+            </div>
+            <div class="hint-text">无需注册账号或密钥，自动解析实时人民币报价并按日落盘缓存（需通过本地服务启动）。</div>
+          </div>
+
+          <div class="api-group">
+            <div class="api-group-head">
+              <strong>2. SerpApi (可选备用 · 250次/月免费)</strong>
+              <span id="badge-serpapi" class="mini-tag">未配置</span>
+            </div>
+            <input type="password" id="serpapi-key" placeholder="SerpApi API Key（可选，防共享代理触发限流时兜底）" />
+          </div>
+
+          <div class="api-group">
+            <div class="api-group-head">
+              <strong>3. RapidAPI Skyscanner (可选备用)</strong>
+              <span id="badge-rapidapi" class="mini-tag">未配置</span>
+            </div>
+            <input type="password" id="rapidapi-key" placeholder="RapidAPI Key（sky-scrapper，可选）" />
+          </div>
+
+          <div class="api-btn-row">
+            <button id="btn-save-apis" class="btn small primary">保存到本地后端</button>
+            <button id="btn-clear-apis" class="btn small ghost">清空全部 Key</button>
+          </div>
+          <div id="api-save-status" class="muted-text"></div>
+        </div>
+      </details>
+
+      <div id="transport-segments" class="transport-segments"></div>
+    </section>
+
+    <!-- TAB 4: 专题路线与辅助工具 -->
+    <section id="tab-fun" class="tab-pane">
+      <div class="fun-card">
+        <h3>主题文化路线</h3>
+        <p class="muted-text">按历史地理脉络精选的跨国路线，可一键载入行程规划器。</p>
+        <div id="trails-list" class="trails-list"></div>
+      </div>
+
+      <div class="fun-card">
+        <h3>目的地智能筛选</h3>
+        <p class="muted-text">根据出行月份、旅行偏好与签证条件，筛选最契合的候选城市。</p>
+        <div class="compass-controls">
+          <label class="field">
+            <span>计划出行月份</span>
+            <select id="compass-month">
+              <option value="0">任意月份</option>
+              <option value="1">1 月</option><option value="2">2 月</option><option value="3">3 月</option>
+              <option value="4">4 月</option><option value="5">5 月</option><option value="6">6 月</option>
+              <option value="7">7 月</option><option value="8">8 月</option><option value="9">9 月</option>
+              <option value="10">10 月</option><option value="11">11 月</option><option value="12">12 月</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>偏好侧重</span>
+            <select id="compass-vibe">
+              <option value="history">历史与建筑深度</option>
+              <option value="nature">自然地貌与山海</option>
+              <option value="value">高性价比优先</option>
+              <option value="food">在地美食体验</option>
+              <option value="visa_free">免签或落地签</option>
+            </select>
+          </label>
+        </div>
+        <div class="planner-actions">
+          <button id="btn-compass-match" class="btn primary">推荐 3 座城市</button>
+          <button id="btn-compass-random" class="btn secondary">随机抽取</button>
+        </div>
+        <div id="compass-result" class="compass-result"></div>
+      </div>
+
+      <div class="fun-card">
+        <h3>航程与时差统计</h3>
+        <div id="fun-telemetry" class="fun-telemetry">
+          <p class="muted-text">在行程中加入目的地后，自动计算总飞行里程、最大时差跨度与碳排放估算。</p>
+        </div>
+      </div>
+    </section>
+  </aside>
+
+  <!-- 右侧城市深度知识档案抽屉 -->
+  <aside id="right-drawer" class="panel right-drawer hidden" aria-label="城市详情档案">
+    <button id="close-right-btn" class="close-btn" title="关闭详情" aria-label="关闭详情">✕</button>
+    <div id="city-detail-content" class="detail-scroll"></div>
+  </aside>
+
+  <!-- 航线漫游电影字幕条 -->
+  <div id="flythrough-banner" class="flythrough-banner hidden" role="status" aria-live="polite">
+    <div id="flythrough-text"></div>
+    <button id="btn-stop-flythrough" class="btn small danger">停止漫游</button>
+  </div>
+
+  <!-- 地图右下/中下视角分级 HUD 徽标 -->
+  <div id="lod-hud" class="lod-hud" aria-live="polite"></div>
+
+  <!-- 底部轻量状态条 -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script defer src="./bundle.js?v=20261223c"></script>
+</body>
+</html>
